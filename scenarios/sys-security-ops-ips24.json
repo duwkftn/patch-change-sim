@@ -1,0 +1,105 @@
+{
+  "id": "sys-security-ops-ips24",
+  "title": "24시간 운영 IPS 업데이트",
+  "ncs": "시스템 보안 운영",
+  "job": "시스템운영",
+  "summary": "쇼핑몰 서비스 앞단의 인라인 IPS는 24시간 운영되어 업무 외 시간이 따로 없다. 장비는 1대이며 하드웨어 바이패스(장애 시 트래픽을 검사 없이 통과)를 지원한다. 관리 콘솔 서버는 트래픽 경로 밖에 있다.",
+  "env": {
+    "service": "온라인 쇼핑몰(24시간)",
+    "hours": "24시간 운영, 트래픽 최저 시간대 03–05시",
+    "contacts": "보안관제팀, 서비스 운영팀, 고객센터"
+  },
+  "windows": [
+    "즉시 (서비스 운영 중)",
+    "당일 트래픽 최저 시간대 (03:00–05:00, 바이패스 준비)",
+    "이번 주 정기 점검 창 (수 03:00–05:00)",
+    "월간 정기 점검 창 (매월 둘째 주 수 03:00–05:00)"
+  ],
+  "advisories": [
+    {
+      "id": "VA-2026-2201",
+      "vendor": "가상 제조사 D",
+      "product": "인라인 IPS IPS-D (단일, 바이패스 지원)",
+      "kind": "firmware",
+      "from": "7.0.8",
+      "to": "7.0.10",
+      "title": "탐지 엔진 서비스 거부 취약점 수정",
+      "detail": "조작한 패킷을 처리하면 탐지 엔진이 재시작되는 취약점. 악용 사례는 공지되지 않았다. 적용에 재부팅이 필요하다.",
+      "cvss": 7.5,
+      "exploited": false,
+      "exposure": "external",
+      "restart": "reboot",
+      "ha": false,
+      "bypass": true,
+      "testbed": false,
+      "serviceAffecting": true,
+      "downtimeMin": 15,
+      "failRate": 0.3,
+      "failure": {
+        "symptom": "재부팅 후 탐지 엔진이 기동하지 않아 바이패스 상태가 계속됨(트래픽은 흐르지만 검사 없음)",
+        "log": [
+          "ips-d: firmware 7.0.10 boot complete",
+          "ips-d: engine start FAILED (license module)",
+          "ips-d: hardware bypass ACTIVE - inspection disabled"
+        ]
+      }
+    },
+    {
+      "id": "VA-2026-2202",
+      "vendor": "가상 제조사 D",
+      "product": "인라인 IPS IPS-D",
+      "kind": "signature",
+      "from": "SIG-7.2611",
+      "to": "SIG-7.2612",
+      "title": "긴급 시그니처 업데이트 (웹 프레임워크 원격 코드 실행 공격 탐지)",
+      "detail": "실제 공격이 확인된 웹 프레임워크 취약점을 노리는 요청 패턴을 탐지한다. 엔진 재시작 없이 적용된다.",
+      "cvss": null,
+      "baseLevel": "높음",
+      "exploited": true,
+      "exposure": "external",
+      "restart": "none",
+      "ha": false,
+      "bypass": true,
+      "testbed": false,
+      "serviceAffecting": true,
+      "downtimeMin": 0,
+      "failRate": 0.15,
+      "failure": {
+        "symptom": "새 패턴이 결제 대행사 콜백 요청 일부를 차단함(오탐)",
+        "log": [
+          "ips-d: signature SIG-7.2612 loaded",
+          "ips-d: DROP rule 7-2612-004 http.post 198.51.100.24 -> 10.20.0.10:443",
+          "monitor: 결제 완료 콜백 실패율 12%"
+        ]
+      }
+    },
+    {
+      "id": "VA-2026-2203",
+      "vendor": "가상 제조사 E",
+      "product": "IPS 관리 콘솔 서버 (Linux, 관리망)",
+      "kind": "os",
+      "from": "커널 6.1.0-21",
+      "to": "커널 6.1.0-23",
+      "title": "커널 로컬 권한 상승 취약점 수정",
+      "detail": "로컬 사용자가 root 권한을 얻을 수 있는 취약점. 서버는 관리망에서만 접근된다. 적용에 재부팅이 필요하다.",
+      "cvss": 7.8,
+      "exploited": false,
+      "exposure": "internal",
+      "restart": "reboot",
+      "ha": false,
+      "bypass": false,
+      "testbed": false,
+      "serviceAffecting": false,
+      "downtimeMin": 10,
+      "failRate": 0.2,
+      "failure": {
+        "symptom": "재부팅 후 콘솔 웹 서비스가 기동하지 않아 IPS 이벤트 조회·정책 배포가 불가함",
+        "log": [
+          "console: kernel 6.1.0-23 boot complete",
+          "console: ips-console.service failed (module version mismatch)",
+          "soc: 관리 콘솔 접속 불가"
+        ]
+      }
+    }
+  ]
+}

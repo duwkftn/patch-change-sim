@@ -1,0 +1,703 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>패치·변경 관리 시뮬레이터</title>
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--ink:#1d2330;--sub:#5b6474;--line:#dde1e8;--acc:#2f5bd3;--accbg:#e8eefc;
+--ok:#1f8a4c;--okbg:#e4f5ea;--warn:#b26b00;--warnbg:#fff2dc;--bad:#c0392b;--badbg:#fde8e6;--mono:Consolas,"D2Coding",monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#141820;--card:#1d222c;--ink:#e6e9ef;--sub:#9aa3b2;--line:#2f3644;--acc:#7ea2ff;--accbg:#22304f;
+--ok:#5cc98a;--okbg:#17342a;--warn:#f0b04a;--warnbg:#3a2d14;--bad:#ff7b6e;--badbg:#3d1d1a;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 "Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif}
+header{background:var(--card);border-bottom:1px solid var(--line);padding:12px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header h1{font-size:18px;margin:0}
+header .sub{color:var(--sub);font-size:13px}
+main{max-width:1180px;margin:0 auto;padding:18px 16px 40px}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:7px 14px}
+button:hover{border-color:var(--acc)}
+button.primary{background:var(--acc);border-color:var(--acc);color:#fff}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.sm{padding:3px 10px;font-size:12.5px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.scn{cursor:pointer}
+.scn:hover{border-color:var(--acc)}
+.scn h3{margin:4px 0 6px;font-size:16px}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;background:var(--accbg);color:var(--acc);margin-right:4px;white-space:nowrap}
+.muted{color:var(--sub)}
+.small{font-size:12.5px}
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;list-style:none;padding:0}
+.steps li{font-size:13px;padding:4px 12px;border-radius:99px;border:1px solid var(--line);color:var(--sub);background:var(--card)}
+.steps li.cur{border-color:var(--acc);color:var(--acc);font-weight:700}
+.steps li.done{background:var(--accbg);color:var(--acc)}
+h2{font-size:18px;margin:0 0 4px}
+h3.adv{font-size:15px;margin:0 0 4px}
+.advhead{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.mono{font-family:var(--mono)}
+.choices{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.choices label{border:1px solid var(--line);border-radius:8px;padding:4px 10px;cursor:pointer;white-space:nowrap}
+.choices input{margin:0 5px 0 0}
+.choices label.best{border-color:var(--ok);background:var(--okbg)}
+.choices label.badpick{border-color:var(--bad);background:var(--badbg)}
+.row{display:grid;grid-template-columns:120px 1fr;gap:8px;align-items:center;margin:6px 0}
+@media (max-width:640px){.row{grid-template-columns:1fr}}
+select,input[type=text],input[type=number],textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 8px;max-width:100%}
+select{width:100%}
+textarea{width:100%;min-height:60px;resize:vertical}
+.mk{font-size:12px;font-weight:700;padding:1px 8px;border-radius:6px;white-space:nowrap;margin-left:6px}
+.mk.best{background:var(--okbg);color:var(--ok)}.mk.ok{background:var(--warnbg);color:var(--warn)}.mk.bad{background:var(--badbg);color:var(--bad)}
+.why{font-size:12.5px;color:var(--sub);margin:2px 0 6px}
+.edit{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px 10px}
+.edit label{font-size:12.5px;color:var(--sub);display:flex;flex-direction:column;gap:2px}
+.edit label.ck{flex-direction:row;align-items:center;gap:6px;color:var(--ink)}
+.edit input[type=text],.edit input[type=number]{width:100%}
+.err{border-left:4px solid var(--bad);background:var(--badbg);padding:8px 12px;border-radius:6px;margin:8px 0}
+.info{border-left:4px solid var(--acc);background:var(--accbg);padding:8px 12px;border-radius:6px;margin:8px 0}
+.warnbox{border-left:4px solid var(--warn);background:var(--warnbg);padding:8px 12px;border-radius:6px;margin:8px 0}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{background:var(--bg);white-space:nowrap}
+pre.log{font:12.5px/1.55 var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;white-space:pre-wrap;word-break:break-all;margin:8px 0 0;min-height:40px}
+.st{font-weight:700;padding:2px 10px;border-radius:6px;font-size:12.5px;white-space:nowrap;color:#fff}
+.st.wait{background:var(--sub)}.st.ok{background:var(--ok)}.st.rb{background:var(--warn)}.st.bad{background:var(--bad)}.st.run{background:var(--acc)}
+.pool{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.pool button{text-align:left}
+.seq{counter-reset:s;list-style:none;padding:0;margin:6px 0}
+.seq li{counter-increment:s;padding:6px 10px;border:1px dashed var(--acc);border-radius:8px;margin-bottom:6px}
+.seq li::before{content:counter(s) ". ";font-weight:700;color:var(--acc)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:820px){.two{grid-template-columns:1fr}}
+.score{display:flex;gap:10px;flex-wrap:wrap}
+.score div{flex:1 1 130px;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.score b{font-size:22px;display:block}
+.ritem{margin-bottom:12px}
+.ritem h4{margin:0 0 4px;font-size:14.5px}
+.ritem pre{white-space:pre-wrap;font-family:inherit;font-size:13px;line-height:1.6;margin:0;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+footer{max-width:1180px;margin:0 auto;padding:0 16px 30px;color:var(--sub);font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <h1>패치·변경 관리 시뮬레이터</h1>
+  <span class="sub">제조사 공지 분류 → 적용 계획 → 변경 관리 문서 → 가상 패치 실행·롤백 → 적용 보고서</span>
+</header>
+<main id="app"></main>
+<footer>교육용 시뮬레이터입니다. 제조사·제품·공지 번호·버전은 모두 가상이며, 판정 규칙의 출처는 spec.md에 적었습니다. 만든 사람: 너구리(ㄴㄱㄹ)</footer>
+
+<script src="scenarios.js"></script>
+<script id="core">
+// ── DOM 없이 동작하는 핵심 로직 (node 테스트 대상) ──
+var Core = (function(){
+const URG = ['긴급','높음','보통','낮음'];
+const IMP = ['상','중','하'];
+const IMP_DESC = ['서비스 중단','일시 영향 (절체·세션 끊김·검사 공백)','서비스 영향 없음'];
+const KIND_LABEL = {firmware:'펌웨어·OS (장비)', signature:'시그니처 (패턴)', os:'서버 OS', app:'응용 프로그램'};
+const DEFAULT_WINDOWS = ['즉시 (업무 시간 중)','당일 야간 긴급 점검 창 (02:00–04:00)','이번 주 정기 점검 창 (토 02:00–06:00)','월간 정기 점검 창 (매월 셋째 주 토 02:00–06:00)'];
+const BACKUP = [
+  {v:'cfg', label:'설정 파일 백업 + 현재 버전(이미지·패턴) 보관'},
+  {v:'full',label:'전체 백업 (시스템 이미지·스냅샷)'},
+  {v:'inc', label:'증분 백업만'},
+  {v:'none',label:'백업 생략'}];
+const TEST = [
+  {v:'staging',label:'테스트 장비(스테이징)에 먼저 적용'},
+  {v:'standby',label:'이중화 대기 장비에 먼저 적용 후 절체'},
+  {v:'notes',  label:'릴리스 노트·알려진 문제 검토 후 적용'},
+  {v:'none',   label:'검토 없이 운영 장비에 바로 적용'}];
+const ROLLBACK = [
+  {v:'img',   label:'이전 버전 이미지로 부팅 후 백업 설정 복원'},
+  {v:'snap',  label:'전체 백업(스냅샷)으로 시스템 복원'},
+  {v:'sig',   label:'이전 시그니처 버전으로 되돌리고 예외 정책 확인'},
+  {v:'vendor',label:'제조사 기술 지원 요청 후 대기'}];
+const TEST_MOD = {staging:-0.1, standby:-0.1, notes:0, none:0.2};
+const FAIL_DEFAULT = {firmware:0.3, signature:0.15, os:0.25, app:0.2};
+
+const clone = o => JSON.parse(JSON.stringify(o));
+const clamp = (x,a,b) => Math.min(b, Math.max(a, x));
+const r1 = x => Math.round(x*10)/10;
+
+function validateScenario(s){
+  const e = [];
+  if(!s || typeof s !== 'object' || Array.isArray(s)) return ['JSON 객체가 아닙니다'];
+  if(!s.title) e.push('title이 없습니다');
+  const A = s.advisories;
+  if(!Array.isArray(A)) { e.push('advisories 배열이 없습니다'); return e; }
+  if(A.length < 2 || A.length > 4) e.push('공지는 2~4건이어야 합니다 (현재 '+A.length+'건)');
+  A.forEach((a,k) => {
+    const p = 'advisories['+k+']';
+    if(!a || typeof a !== 'object') { e.push(p+'가 객체가 아닙니다'); return; }
+    if(!a.id) e.push(p+'.id가 없습니다');
+    if(!a.product) e.push(p+'.product가 없습니다');
+    if(!KIND_LABEL[a.kind]) e.push(p+'.kind는 firmware|signature|os|app 중 하나여야 합니다');
+    const cvssOk = typeof a.cvss === 'number' && a.cvss >= 0 && a.cvss <= 10;
+    if(!cvssOk && URG.indexOf(a.baseLevel) < 0) e.push(p+': cvss(0~10) 또는 baseLevel(긴급|높음|보통|낮음)이 필요합니다');
+    if(['none','service','reboot'].indexOf(a.restart) < 0) e.push(p+'.restart는 none|service|reboot 중 하나여야 합니다');
+    if(a.failRate != null && !(a.failRate >= 0 && a.failRate <= 1)) e.push(p+'.failRate는 0~1 사이여야 합니다');
+  });
+  const ids = A.map(a => a && a.id);
+  if(new Set(ids).size !== ids.length) e.push('공지 id가 중복됩니다');
+  if(s.windows != null && (!Array.isArray(s.windows) || s.windows.length !== 4)) e.push('windows는 문자열 4개 배열이어야 합니다');
+  return e;
+}
+function normalize(a){
+  const b = Object.assign({vendor:'', from:'', to:'', title:'', detail:'', exposure:'external', exploited:false,
+    ha:false, bypass:false, testbed:false, serviceAffecting:true, downtimeMin:20}, clone(a));
+  if(typeof b.cvss !== 'number') b.cvss = null;
+  if(b.failRate == null) b.failRate = FAIL_DEFAULT[b.kind];
+  if(!b.failure) b.failure = {symptom:'업데이트 후 서비스 점검 항목이 실패함', log:[b.product+': post-update check FAILED']};
+  return b;
+}
+
+// ── 기대 판정 ──
+function cvssLevel(c){ return c >= 9 ? 0 : c >= 7 ? 1 : c >= 4 ? 2 : 3; }
+function cvssName(c){ return c === 0 ? 'None' : ['Critical','High','Medium','Low'][cvssLevel(c)]; }
+function expectUrgency(a){
+  const r = []; let lv;
+  if(typeof a.cvss === 'number'){ lv = cvssLevel(a.cvss); r.push('CVSS '+a.cvss.toFixed(1)+' ('+cvssName(a.cvss)+') → 기본 '+URG[lv]); }
+  else { lv = URG.indexOf(a.baseLevel); if(lv < 0) lv = 2; r.push('CVSS 없음 → 공지 등급 기준 '+URG[lv]); }
+  if(a.exploited){ if(lv > 0){ lv--; r.push('실제 악용 확인 → 한 단계 올림'); } else r.push('실제 악용 확인 (이미 최고 단계)'); }
+  else if(a.exposure === 'internal'){ if(lv < 3){ lv++; r.push('내부(관리망)에서만 접근, 악용 사례 없음 → 한 단계 내림'); } }
+  return {level:lv, reasons:r};
+}
+function expectImpact(a){
+  if(a.serviceAffecting === false) return {level:2, reasons:['서비스 트래픽 경로 밖의 장비 → 서비스 영향 없음 (관리 기능만 잠시 중단)']};
+  if(a.restart === 'none') return {level:2, reasons:['재시작 없이 적용']};
+  if(a.restart === 'service') return {level:1, reasons:['서비스(프로세스) 재시작 → 세션이 잠시 끊김']};
+  if(a.ha) return {level:1, reasons:['재부팅이 필요하지만 이중화 → 절체 중 세션만 잠시 끊김']};
+  if(a.bypass) return {level:1, reasons:['재부팅이 필요하고, 바이패스로 트래픽은 흐르지만 그동안 검사 공백']};
+  return {level:0, reasons:['재부팅이 필요하고 이중화·우회 경로가 없음 → 서비스 중단']};
+}
+function changeType(a, u, i){
+  if(u === 0) return '긴급 변경';
+  if(a.kind === 'signature' && i === 2) return '표준 변경';
+  return '일반 변경';
+}
+function expectWindow(u, i){
+  if(i === 2) return u <= 1 ? {best:[0], ok:[]} : {best:[0,2], ok:[3]};
+  if(u === 0) return {best:[1], ok: i === 1 ? [0] : []};
+  if(u === 1) return {best:[2], ok:[1]};
+  if(u === 2) return {best:[3], ok:[2]};
+  return {best:[3], ok:[]};
+}
+function expectBackup(a){ return (a.kind === 'os' || a.kind === 'app') ? {best:['full'], ok:['inc']} : {best:['cfg'], ok:['full']}; }
+function expectTest(a){
+  const best = [];
+  if(a.testbed) best.push('staging');
+  if(a.ha) best.push('standby');
+  if(!best.length) best.push('notes');
+  return {best, ok: best.indexOf('notes') < 0 ? ['notes'] : []};
+}
+function expectRollback(a){ return {best:[{firmware:'img', signature:'sig', os:'snap', app:'snap'}[a.kind] || 'img'], ok:[]}; }
+function expected(a){
+  const u = expectUrgency(a), i = expectImpact(a);
+  return {u, i, type:changeType(a, u.level, i.level), window:expectWindow(u.level, i.level),
+    backup:expectBackup(a), test:expectTest(a), rollback:expectRollback(a)};
+}
+function mark(exp, v){ return exp.best.indexOf(v) >= 0 ? 'best' : exp.ok.indexOf(v) >= 0 ? 'ok' : 'bad'; }
+
+// ── 상태 ──
+function newState(scn, seed){
+  const s = clone(scn);
+  s.advisories = s.advisories.map(normalize);
+  return {scn:s, windows: s.windows || DEFAULT_WINDOWS, cls:{}, plan:{}, doc:{worker:'', approver:'', notice:'', criteria:''},
+    seed: (seed == null ? 20261128 : seed) >>> 0, forceFail:false, exec:null};
+}
+const adv = (st, id) => st.scn.advisories.find(a => a.id === id);
+function clsComplete(st){ return st.scn.advisories.every(a => st.cls[a.id] && st.cls[a.id].u != null && st.cls[a.id].i != null); }
+function planComplete(st){ return st.scn.advisories.every(a => { const p = st.plan[a.id]; return p && p.backup && p.window != null && p.test && p.rollback; }); }
+
+function gradeCls(st){
+  const A = st.scn.advisories, per = 30 / A.length / 2; let pts = 0;
+  const rows = A.map(a => { const e = expected(a), c = st.cls[a.id] || {};
+    const uOk = c.u === e.u.level, iOk = c.i === e.i.level;
+    pts += (uOk ? per : 0) + (iOk ? per : 0);
+    return {id:a.id, uOk, iOk, exp:e, c}; });
+  return {pts:r1(pts), max:30, rows};
+}
+function gradePlan(st){
+  const A = st.scn.advisories, per = 40 / A.length / 4; let pts = 0;
+  const rows = A.map(a => { const e = expected(a), p = st.plan[a.id] || {};
+    const m = {backup:mark(e.backup, p.backup), window:mark(e.window, p.window), test:mark(e.test, p.test), rollback:mark(e.rollback, p.rollback)};
+    Object.keys(m).forEach(k => pts += m[k] === 'best' ? per : m[k] === 'ok' ? per/2 : 0);
+    return {id:a.id, m, exp:e, p}; });
+  return {pts:r1(pts), max:40, rows};
+}
+function docMissing(st){
+  const d = st.doc, m = [];
+  if((d.worker||'').trim().length < 2) m.push('작업자');
+  if((d.approver||'').trim().length < 2) m.push('승인자');
+  if((d.notice||'').trim().length < 2) m.push('사전 공지 대상');
+  if((d.criteria||'').trim().length < 10) m.push('롤백 판단 기준 (10자 이상)');
+  return m;
+}
+function gradeDoc(st){ const miss = docMissing(st); return {pts:r1(10 * (4 - miss.length) / 4), max:10, missing:miss}; }
+function changeNo(st, k){ return 'CHG-' + String(st.seed).slice(-4) + '-' + String(k+1).padStart(2,'0'); }
+
+// ── 실행 ──
+function rng(seed){ let a = seed >>> 0; return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function execOrder(st){
+  return st.scn.advisories.slice().sort((x, y) => {
+    const wx = (st.plan[x.id] || {}).window, wy = (st.plan[y.id] || {}).window;
+    return ((wx == null ? 9 : wx) - (wy == null ? 9 : wy)) || (expected(x).u.level - expected(y).u.level);
+  });
+}
+function failProb(a, plan){ return r1(clamp(a.failRate + (TEST_MOD[plan.test] || 0), 0.05, 0.9) * 100) / 100; }
+function startExec(st){
+  const R = rng(st.seed);
+  st.exec = {cur:0, items: execOrder(st).map((a, k) => {
+    const plan = st.plan[a.id] || {}, p = failProb(a, plan), r = R();
+    const fail = (st.forceFail && k === 0) || r < p;
+    return {id:a.id, p, r:Math.round(r*1000)/1000, fail, forced: st.forceFail && k === 0 && !(r < p),
+      attempts:[], status: fail ? 'failed' : 'ok', unrecoverable: fail && plan.backup === 'none'};
+  })};
+  return st.exec;
+}
+function rollbackSteps(a){
+  const protect = a.serviceAffecting === false ? {t:'관리 기능 중단을 관제팀에 공지', w:'트래픽 경로 밖 장비라 우회는 필요 없지만, 이벤트 조회·정책 배포가 멈춘다는 것을 먼저 알린다'}
+    : a.ha ? {t:'정상 장비로 트래픽 절체(HA) 유지·확인', w:'복원 작업 동안 서비스가 실패한 장비를 거치지 않게 한다'}
+    : a.bypass ? {t:'바이패스로 전환해 트래픽 유지 (검사 공백 기록)', w:'복원 중에도 서비스는 살리고, 검사하지 못한 시간대를 기록해 둔다'}
+    : {t:'서비스 중단 공지와 예상 복구 시간 안내', w:'우회 경로가 없으므로 사용자와 관계 부서에 먼저 알린다'};
+  const restore = {
+    firmware:{t:'보관한 이전 펌웨어 이미지로 부팅', w:'보관해 둔 이전 버전으로 되돌린다'},
+    signature:{t:'이전 시그니처 버전으로 되돌림', w:'문제가 된 패턴 묶음 전체를 이전 버전으로 바꾼다'},
+    os:{t:'전체 백업(스냅샷)으로 시스템 복원', w:'커널과 모듈을 함께 이전 상태로 되돌린다'},
+    app:{t:'전체 백업(스냅샷)으로 시스템 복원', w:'프로그램과 의존 라이브러리를 함께 이전 상태로 되돌린다'}}[a.kind];
+  const data = {
+    firmware:{t:'백업한 설정 파일 복원 (HA 동기화 포함)', w:'버전이 바뀌며 달라진 설정을 백업본으로 맞춘다'},
+    signature:{t:'예외(허용) 정책이 다시 적용됐는지 확인', w:'오탐으로 막힌 정상 요청이 다시 통과하도록 정책을 맞춘다'},
+    os:{t:'서비스 설정·데이터가 복원 시점과 맞는지 확인', w:'백업 시점 이후 바뀐 설정·데이터를 확인해 맞춘다'},
+    app:{t:'서비스 설정·데이터가 복원 시점과 맞는지 확인', w:'백업 시점 이후 바뀐 설정·데이터를 확인해 맞춘다'}}[a.kind];
+  const correct = [
+    {id:'decide', t:'롤백 결정 선언·관계자 통보 (변경 관리 문서에 기록)', w:'롤백 판단 기준에 따라 결정하고 승인자·관계자에게 먼저 알린다. 결정 없이 손대면 누가 무엇을 바꿨는지 추적되지 않는다'},
+    Object.assign({id:'protect'}, protect),
+    Object.assign({id:'restore'}, restore),
+    Object.assign({id:'data'}, data),
+    {id:'verify', t:'서비스 점검 항목으로 정상 동작 확인 후 종료 보고', w:'점검 항목이 모두 통과해야 롤백이 끝난 것이다. 확인은 맨 마지막에 한다'}];
+  const distract = [
+    {id:'retry', t:'같은 업데이트를 운영 장비에 다시 적용', w:'원인을 모른 채 재시도하면 장애가 길어진다. 롤백 절차에 들어가지 않는다'},
+    {id:'factory', t:'공장 초기화 후 처음부터 설정', w:'백업이 있는데 초기화하면 복구 시간이 크게 늘고 설정 누락 위험이 있다'}];
+  return {correct, distract};
+}
+// 표시용 순서 섞기 (seed 고정)
+function rollbackPool(st, a){
+  const s = rollbackSteps(a), pool = s.correct.concat(s.distract), R = rng(st.seed ^ a.id.length * 7919);
+  for(let k = pool.length - 1; k > 0; k--){ const j = Math.floor(R() * (k + 1)); const t = pool[k]; pool[k] = pool[j]; pool[j] = t; }
+  return pool;
+}
+function checkRollback(a, seq){
+  const c = rollbackSteps(a).correct, all = c.concat(rollbackSteps(a).distract);
+  for(let k = 0; k < c.length; k++){
+    if(seq[k] !== c[k].id){
+      const got = all.find(x => x.id === seq[k]);
+      return {ok:false, pos:k, expected:c[k], got:got || null};
+    }
+  }
+  return {ok: seq.length === c.length, pos:-1};
+}
+function curItem(st){ return st.exec && st.exec.items[st.exec.cur]; }
+function submitRollback(st, seq){
+  const it = curItem(st), a = adv(st, it.id), res = checkRollback(a, seq);
+  it.attempts.push({seq:seq.slice(), ok:res.ok, pos:res.pos});
+  if(res.ok) it.status = 'rolledback';
+  return res;
+}
+function giveUp(st){ const it = curItem(st); it.status = 'unrecoverable'; }
+function nextItem(st){ if(st.exec.cur < st.exec.items.length) st.exec.cur++; return st.exec.cur < st.exec.items.length; }
+function execDone(st){ return !!st.exec && st.exec.items.every(it => it.status === 'ok' || it.status === 'rolledback' || it.status === 'unrecoverable'); }
+function wrongCount(it){ return it.attempts.filter(x => !x.ok).length; }
+
+// 서비스 중단(분)과 기능 저하(분: 이중화 상실·검사 공백·관리 기능 중단·오탐 영향)
+function impactMinutes(a, it){
+  let out = 0, deg = 0;
+  const svc = a.serviceAffecting !== false, lv = expectImpact(a).level;
+  if(lv === 0) out += a.downtimeMin;
+  else if(a.restart !== 'none' && svc && a.ha) out += 1;
+  else if(a.restart !== 'none') deg += a.downtimeMin;
+  if(it.status === 'rolledback' || it.status === 'unrecoverable'){
+    const extra = it.status === 'unrecoverable' ? 240 : 30 + 15 * wrongCount(it);
+    if(svc && a.ha) out += 2;
+    if(!svc || a.bypass || a.restart === 'none' || a.ha) deg += extra; else out += extra;
+  }
+  return {out, deg};
+}
+function gradeExec(st){
+  const A = st.scn.advisories, per = 20 / A.length; let pts = 0;
+  const rows = (st.exec ? st.exec.items : []).map(it => {
+    const w = wrongCount(it);
+    const f = it.status === 'ok' ? 1 : it.status === 'rolledback' ? Math.max(0.25, 1 - 0.25 * w) : 0;
+    pts += per * f; return {id:it.id, f};
+  });
+  return {pts:r1(pts), max:20, rows};
+}
+function totalScore(st){
+  const g = {cls:gradeCls(st), plan:gradePlan(st), doc:gradeDoc(st), exec:gradeExec(st)};
+  g.total = r1(g.cls.pts + g.plan.pts + g.doc.pts + g.exec.pts);
+  return g;
+}
+
+// ── 업데이트 적용 보고서 (5항목 자동 작성) ──
+const label = (list, v) => (list.find(x => x.v === v) || {label:'(미선택)'}).label;
+const STATUS = {ok:'적용 성공', rolledback:'적용 실패 → 롤백 완료 (미적용 상태)', unrecoverable:'적용 실패 → 롤백 불가, 제조사 지원 대기', failed:'적용 실패 (조치 중)'};
+function report(st){
+  const A = st.scn.advisories, items = st.exec ? st.exec.items : [];
+  const itOf = id => items.find(x => x.id === id) || {status:'-', attempts:[]};
+  const W = st.windows;
+  const s1 = [st.scn.title + ' — ' + (st.scn.env && st.scn.env.service || '')].concat(A.map((a, k) => {
+    const p = st.plan[a.id] || {};
+    return '- ['+changeNo(st, k)+'] '+a.product+' · '+a.id+' '+a.title+' ('+(a.vendor||'제조사')+') · 버전 '+a.from+' → '+a.to+' · 작업 시간대: '+(p.window != null ? W[p.window] : '(미정)');
+  })).join('\n');
+  const s2 = A.map(a => {
+    const e = expected(a), c = st.cls[a.id] || {};
+    const u = c.u != null ? URG[c.u] : '(미분류)', i = c.i != null ? IMP[c.i] : '(미분류)';
+    let line = '- '+a.id+': 시급성 '+u+' · 서비스 영향 '+i+' · 변경 유형 '+e.type+'\n  근거: '+e.u.reasons.concat(e.i.reasons).join(' / ');
+    if(c.u !== e.u.level || c.i !== e.i.level) line += '\n  (기준 판정: 시급성 '+URG[e.u.level]+' · 영향 '+IMP[e.i.level]+')';
+    return line;
+  }).join('\n');
+  const d = st.doc;
+  const s3 = A.map(a => { const p = st.plan[a.id] || {};
+    return '- '+a.id+': 백업 '+label(BACKUP, p.backup)+' · 시간대 '+(p.window != null ? W[p.window] : '(미정)')+' · 사전 테스트 '+label(TEST, p.test)+' · 롤백 '+label(ROLLBACK, p.rollback);
+  }).concat(['- 변경 관리: 작업자 '+(d.worker||'(미기재)')+' · 승인자 '+(d.approver||'(미기재)')+' · 사전 공지 '+(d.notice||'(미기재)'),
+             '- 롤백 판단 기준: '+(d.criteria||'(미기재)')]).join('\n');
+  let tOut = 0, tDeg = 0;
+  const s4 = items.map(it => { const a = adv(st, it.id), m = impactMinutes(a, it); tOut += m.out; tDeg += m.deg;
+    let line = '- '+a.id+' '+a.product+': '+(STATUS[it.status] || it.status);
+    if(it.fail) line += '\n  증상: '+a.failure.symptom;
+    if(it.attempts.length) line += '\n  롤백 순서 시도 '+it.attempts.length+'회 (오답 '+wrongCount(it)+'회)';
+    line += '\n  서비스 중단 '+m.out+'분 · 기능 저하 '+m.deg+'분';
+    return line;
+  }).concat(items.length ? ['- 합계: 서비스 중단 '+tOut+'분 · 기능 저하(이중화 상실·검사 공백·관리 기능 중단·오탐 영향) '+tDeg+'분'] : ['- (실행 전)']).join('\n');
+  const s5 = A.map(a => { const it = itOf(a.id);
+    if(it.status === 'ok') return '- '+a.id+': 적용 완료. 24시간 동안 서비스·로그를 집중 모니터링하고 자산 관리 대장의 버전 정보를 '+a.to+'(으)로 갱신';
+    if(it.status === 'rolledback' || it.status === 'unrecoverable')
+      return '- '+a.id+': '+(a.kind === 'signature'
+        ? '새 탐지 패턴이 미적용이라 새 공격을 놓칠 수 있음. 실패 원인('+a.failure.symptom+')을 제조사에 알리고, 문제 패턴만 예외 처리하거나 수정본을 받아 재적용'
+        : '미적용 상태라 취약점 노출이 남음. 실패 원인('+a.failure.symptom+')을 제조사에 문의하고, 재적용 일정을 다시 잡는 동안 임시 완화 조치(접근 제한·탐지 강화)를 적용')
+        + (it.status === 'unrecoverable' ? '. 백업이 없어 복원이 지연되었으므로 백업 절차를 보완' : '');
+    return '- '+a.id+': (실행 전)';
+  }).concat(A.some(a => a.bypass || a.serviceAffecting === false) ? ['- 검사 공백·관리 기능 중단 시간대의 로그는 사후에 따로 검토'] : []).join('\n');
+  return [
+    {title:'1. 업데이트 개요', body:s1},
+    {title:'2. 시급성·서비스 영향 분류', body:s2},
+    {title:'3. 적용 계획 (백업·시간대·사전 테스트·롤백·변경 관리)', body:s3},
+    {title:'4. 실행 결과', body:s4},
+    {title:'5. 후속 조치·잔여 위험', body:s5}];
+}
+function buildMarkdown(st){
+  const g = totalScore(st);
+  return '# 업데이트 적용 보고서\n\n'
+    + '- 시나리오: '+st.scn.title+' ('+(st.scn.ncs||'')+')\n- 실행 seed: '+st.seed+(st.forceFail ? ' · 실패 연습 모드' : '')+'\n'
+    + '- 점수: '+g.total+' / 100 (분류 '+g.cls.pts+'/30 · 계획 '+g.plan.pts+'/40 · 변경 관리 문서 '+g.doc.pts+'/10 · 실행·롤백 '+g.exec.pts+'/20)\n\n'
+    + report(st).map(r => '## '+r.title+'\n\n'+r.body+'\n').join('\n')
+    + '\n---\n교육용 시뮬레이션 결과입니다. 제조사·제품·공지는 가상입니다.\n';
+}
+
+return {URG, IMP, IMP_DESC, KIND_LABEL, DEFAULT_WINDOWS, BACKUP, TEST, ROLLBACK, TEST_MOD,
+  validateScenario, normalize, cvssLevel, expectUrgency, expectImpact, changeType, expectWindow, expectBackup, expectTest, expectRollback,
+  expected, mark, newState, adv, clsComplete, planComplete, gradeCls, gradePlan, docMissing, gradeDoc, changeNo,
+  rng, execOrder, failProb, startExec, rollbackSteps, rollbackPool, checkRollback, curItem, submitRollback, giveUp, nextItem, execDone,
+  wrongCount, impactMinutes, gradeExec, totalScore, report, buildMarkdown, STATUS};
+})();
+if(typeof module !== 'undefined') module.exports = Core;
+</script>
+
+<script>
+// ── 화면 ──
+(function(){
+const C = Core, $app = document.getElementById('app');
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const PHASES = ['시나리오','공지 입력','분류','적용 계획','변경 관리 문서','실행','보고서'];
+let scenarios = (window.PATCH_SCENARIOS || []).slice();
+let ui = {phase:0, draft:null, st:null, clsShown:false, planShown:false, seq:[], fb:null, log:[], running:false, loadErr:null};
+
+function steps(){
+  return '<ul class="steps">' + PHASES.map((p, k) => '<li class="'+(k === ui.phase ? 'cur' : k < ui.phase ? 'done' : '')+'">'+(k+1)+'. '+p+'</li>').join('') + '</ul>';
+}
+function render(){
+  const f = [pScenario, pInput, pCls, pPlan, pDoc, pExec, pReport][ui.phase];
+  $app.innerHTML = steps() + f();
+  window.scrollTo && ui.scrollTop && window.scrollTo(0, 0); ui.scrollTop = false;
+}
+function go(p){ ui.phase = p; ui.scrollTop = true; render(); }
+
+// 0. 시나리오
+function pScenario(){
+  return '<div class="card"><h2>시나리오 고르기</h2><p class="muted small">시나리오는 <span class="mono">scenarios/*.json</span> 데이터 파일입니다. 직접 만든 JSON 파일을 불러올 수도 있습니다(공지 2~4건).</p>'
+    + '<div class="grid">' + scenarios.map((s, k) => '<div class="card scn" data-act="pick" data-k="'+k+'"><span class="tag">'+esc(s.job||'')+'</span><span class="tag">NCS '+esc(s.ncs||'')+'</span>'
+      + '<h3>'+esc(s.title)+'</h3><div class="small muted">'+esc(s.summary||'')+'</div><div class="small" style="margin-top:6px">공지 '+s.advisories.length+'건 · <span class="mono">'+esc(s._file||'불러온 파일')+'</span></div></div>').join('') + '</div>'
+    + '<div class="bar"><label class="small">JSON 불러오기 <input type="file" id="jsonfile" accept=".json,application/json"></label></div>'
+    + (ui.loadErr ? '<div class="err"><b>불러오지 못했습니다</b><br>'+ui.loadErr.map(esc).join('<br>')+'</div>' : '')
+    + '</div>';
+}
+// 1. 공지 입력·수정
+function advEditor(a, k){
+  const opt = (list, v) => list.map(x => '<option value="'+esc(x[0])+'"'+(String(v) === String(x[0]) ? ' selected' : '')+'>'+esc(x[1])+'</option>').join('');
+  const kinds = Object.keys(C.KIND_LABEL).map(x => [x, C.KIND_LABEL[x]]);
+  const f = (key, lab, type) => '<label>'+lab+'<input type="'+(type||'text')+'" data-ed="'+key+'" data-k="'+k+'" value="'+esc(a[key] == null ? '' : a[key])+'"'+(type === 'number' ? ' step="0.1" min="0" max="10"' : '')+'></label>';
+  const ck = (key, lab) => '<label class="ck"><input type="checkbox" data-ed="'+key+'" data-k="'+k+'"'+(a[key] ? ' checked' : '')+'>'+lab+'</label>';
+  return '<div class="card"><div class="advhead"><h3 class="adv">공지 '+(k+1)+'</h3><span class="mono small muted">'+esc(a.id)+'</span>'
+    + '<span style="flex:1"></span><button class="sm" data-act="delAdv" data-k="'+k+'"'+(ui.draft.advisories.length <= 2 ? ' disabled' : '')+'>삭제</button></div>'
+    + '<div class="edit">' + f('id','공지 번호') + f('product','대상 장비·제품') + f('vendor','제조사') + f('title','공지 제목')
+    + f('from','현재 버전') + f('to','적용 버전')
+    + '<label>종류<select data-ed="kind" data-k="'+k+'">'+opt(kinds, a.kind)+'</select></label>'
+    + f('cvss','CVSS 점수 (없으면 비움)','number')
+    + '<label>공지 등급 (CVSS 없을 때)<select data-ed="baseLevel" data-k="'+k+'">'+opt([['','—']].concat(C.URG.map(x => [x, x])), a.baseLevel||'')+'</select></label>'
+    + '<label>노출 범위<select data-ed="exposure" data-k="'+k+'">'+opt([['external','외부(인터넷·서비스 트래픽)'],['internal','내부(관리망)만']], a.exposure)+'</select></label>'
+    + '<label>재시작<select data-ed="restart" data-k="'+k+'">'+opt([['none','필요 없음'],['service','서비스 재시작'],['reboot','재부팅']], a.restart)+'</select></label>'
+    + f('downtimeMin','재부팅 시 중단(분)','number') + f('failRate','실패 확률 (0~1)','number')
+    + ck('exploited','실제 악용 확인') + ck('ha','이중화(HA)') + ck('bypass','바이패스 지원') + ck('testbed','테스트 장비 있음') + ck('serviceAffecting','서비스 트래픽 경로에 있음')
+    + '</div><div class="small muted" style="margin-top:6px">'+esc(a.detail||'')+'</div></div>';
+}
+function pInput(){
+  const d = ui.draft, errs = C.validateScenario(d);
+  return '<div class="card"><h2>제조사 업데이트 공지 ('+d.advisories.length+'건)</h2>'
+    + '<p class="muted small">'+esc(d.summary||'')+'</p>'
+    + (d.env ? '<div class="small">서비스: '+esc(d.env.service)+' · 운영 시간: '+esc(d.env.hours)+' · 관계자: '+esc(d.env.contacts)+'</div>' : '')
+    + '<p class="small">공지 내용을 그대로 쓰거나 고쳐서 입력으로 씁니다. 2~4건이어야 합니다.</p></div>'
+    + d.advisories.map(advEditor).join('')
+    + (errs.length ? '<div class="err">'+errs.map(esc).join('<br>')+'</div>' : '')
+    + '<div class="bar"><button data-act="back0">← 시나리오</button><button data-act="addAdv"'+(d.advisories.length >= 4 ? ' disabled' : '')+'>공지 추가</button>'
+    + '<button data-act="exportJson">JSON 내보내기</button><span style="flex:1"></span>'
+    + '<button class="primary" data-act="toCls"'+(errs.length ? ' disabled' : '')+'>분류 시작 →</button></div>';
+}
+function advTitle(a){ return '<div class="advhead"><h3 class="adv">'+esc(a.product)+'</h3><span class="tag">'+esc(C.KIND_LABEL[a.kind])+'</span><span class="mono small muted">'+esc(a.id)+' · '+esc(a.from)+' → '+esc(a.to)+'</span></div>'
+  + '<div class="small"><b>'+esc(a.title)+'</b> — '+esc(a.detail)+'</div>'
+  + '<div class="small muted">CVSS '+(a.cvss == null ? '없음 (공지 등급 '+esc(a.baseLevel)+')' : a.cvss.toFixed(1))+' · 악용 '+(a.exploited ? '확인' : '없음')+' · 노출 '+(a.exposure === 'internal' ? '내부(관리망)' : '외부')
+  + ' · 재시작 '+({none:'불필요',service:'서비스',reboot:'재부팅'}[a.restart])+' · '+(a.ha ? '이중화' : '단일')+(a.bypass ? ' · 바이패스' : '')+(a.testbed ? ' · 테스트 장비 있음' : '')+(a.serviceAffecting === false ? ' · 트래픽 경로 밖' : '')+'</div>'; }
+
+// 2. 분류
+function radio(name, list, cur, shown, best){
+  return '<div class="choices">' + list.map((x, v) => {
+    let cls = '';
+    if(shown){ if(v === best) cls = 'best'; else if(v === cur) cls = 'badpick'; }
+    return '<label class="'+cls+'"><input type="radio" name="'+name+'" value="'+v+'"'+(cur === v ? ' checked' : '')+(shown ? ' disabled' : '')+'>'+esc(x)+'</label>';
+  }).join('') + '</div>';
+}
+function pCls(){
+  const st = ui.st, shown = ui.clsShown, g = shown ? C.gradeCls(st) : null;
+  return '<div class="card"><h2>시급성·서비스 영향 분류</h2><p class="small muted">시급성: 얼마나 빨리 적용해야 하는가 · 서비스 영향: 적용하는 동안 서비스가 어떻게 되는가</p></div>'
+    + st.scn.advisories.map(a => { const c = st.cls[a.id] || {}, e = C.expected(a);
+      return '<div class="card">' + advTitle(a)
+        + '<div style="margin-top:8px"><b>시급성</b>'+(shown ? '<span class="mk '+(c.u === e.u.level ? 'best' : 'bad')+'">'+(c.u === e.u.level ? '정답' : '기준: '+C.URG[e.u.level])+'</span>' : '')+'</div>'
+        + radio('u_'+a.id, C.URG, c.u, shown, e.u.level)
+        + (shown ? '<div class="why">'+e.u.reasons.map(esc).join(' · ')+'</div>' : '')
+        + '<div><b>서비스 영향</b>'+(shown ? '<span class="mk '+(c.i === e.i.level ? 'best' : 'bad')+'">'+(c.i === e.i.level ? '정답' : '기준: '+C.IMP[e.i.level])+'</span>' : '')+'</div>'
+        + radio('i_'+a.id, C.IMP.map((x, k) => x+' · '+C.IMP_DESC[k]), c.i, shown, e.i.level)
+        + (shown ? '<div class="why">'+e.i.reasons.map(esc).join(' · ')+' → 변경 유형: <b>'+esc(e.type)+'</b></div>' : '')
+        + '</div>'; }).join('')
+    + '<div class="bar"><button data-act="back1">← 공지 입력</button><span style="flex:1"></span>'
+    + (shown ? '<span>분류 점수 <b>'+g.pts+'</b> / 30</span><button class="primary" data-act="toPlan">적용 계획 →</button>'
+             : '<button class="primary" data-act="gradeCls"'+(C.clsComplete(st) ? '' : ' disabled')+'>분류 제출</button>') + '</div>';
+}
+// 3. 적용 계획
+function sel(key, id, list, cur, disabled){
+  return '<select data-plan="'+key+'" data-id="'+esc(id)+'"'+(disabled ? ' disabled' : '')+'><option value="">— 고르기 —</option>'
+    + list.map(x => '<option value="'+esc(x.v)+'"'+(String(cur) === String(x.v) ? ' selected' : '')+'>'+esc(x.label)+'</option>').join('') + '</select>';
+}
+function pPlan(){
+  const st = ui.st, shown = ui.planShown, W = st.windows.map((w, k) => ({v:k, label:w}));
+  const g = shown ? C.gradePlan(st) : null;
+  const mk = (m, e, list) => shown ? '<span class="mk '+m+'">'+({best:'적절',ok:'부분 점수',bad:'부적절'}[m])+'</span>' + (m !== 'best' ? '<div class="why">권장: '+e.best.map(v => esc((list.find(x => String(x.v) === String(v)) || {}).label)).join(' 또는 ')+'</div>' : '') : '';
+  return '<div class="card"><h2>적용 계획</h2><p class="small muted">공지마다 백업 형태, 점검 시간대, 사전 테스트, 롤백 절차를 고릅니다. 변경 관리 문서는 다음 화면에서 작성합니다.</p></div>'
+    + st.scn.advisories.map(a => { const p = st.plan[a.id] || {}, e = C.expected(a), r = g && g.rows.find(x => x.id === a.id);
+      return '<div class="card">' + advTitle(a)
+        + '<div class="small" style="margin:6px 0">분류: 시급성 <b>'+C.URG[e.u.level]+'</b> · 영향 <b>'+C.IMP[e.i.level]+'</b> · '+esc(e.type)+'</div>'
+        + '<div class="row"><b>백업 형태</b><div>'+sel('backup', a.id, C.BACKUP, p.backup, shown)+(r ? mk(r.m.backup, e.backup, C.BACKUP) : '')+'</div></div>'
+        + '<div class="row"><b>점검 시간대</b><div>'+sel('window', a.id, W, p.window, shown)+(r ? mk(r.m.window, e.window, W) : '')+'</div></div>'
+        + '<div class="row"><b>사전 테스트</b><div>'+sel('test', a.id, C.TEST, p.test, shown)+(r ? mk(r.m.test, e.test, C.TEST) : '')+'</div></div>'
+        + '<div class="row"><b>롤백 절차</b><div>'+sel('rollback', a.id, C.ROLLBACK, p.rollback, shown)+(r ? mk(r.m.rollback, e.rollback, C.ROLLBACK) : '')+'</div></div>'
+        + (shown ? '<div class="why">실행 시 실패 확률: '+Math.round(C.failProb(a, p) * 100)+'% (기본 '+Math.round(a.failRate*100)+'%, 사전 테스트에 따라 조정)'+(p.backup === 'none' ? ' · <b>백업이 없어 실패하면 롤백할 수 없습니다</b>' : '')+'</div>' : '')
+        + '</div>'; }).join('')
+    + '<div class="bar"><button data-act="back2">← 분류</button><span style="flex:1"></span>'
+    + (shown ? '<span>계획 점수 <b>'+g.pts+'</b> / 40</span><button class="primary" data-act="toDoc">변경 관리 문서 →</button>'
+             : '<button class="primary" data-act="gradePlan"'+(C.planComplete(st) ? '' : ' disabled')+'>계획 제출</button>') + '</div>';
+}
+// 4. 변경 관리 문서
+function pDoc(){
+  const st = ui.st, d = st.doc, miss = C.docMissing(st);
+  const rows = st.scn.advisories.map((a, k) => { const e = C.expected(a), p = st.plan[a.id];
+    return '<tr><td class="mono">'+C.changeNo(st, k)+'</td><td>'+esc(e.type)+'</td><td>'+esc(a.product)+'<br><span class="small muted">'+esc(a.from)+' → '+esc(a.to)+'</span></td>'
+      + '<td>'+esc(a.id)+' '+esc(a.title)+'</td><td>'+C.IMP[e.i.level]+' · '+esc(e.i.reasons[0])+'</td><td>'+esc(st.windows[p.window])+'</td>'
+      + '<td>'+esc(C.BACKUP.find(x => x.v === p.backup).label)+'</td><td>'+esc(C.TEST.find(x => x.v === p.test).label)+'</td><td>'+esc(C.ROLLBACK.find(x => x.v === p.rollback).label)+'</td></tr>'; }).join('');
+  const inp = (k, lab, ph) => '<div class="row"><b>'+lab+'</b><input type="text" data-doc="'+k+'" value="'+esc(d[k])+'" placeholder="'+esc(ph)+'" style="width:100%"></div>';
+  return '<div class="card"><h2>변경 관리 문서</h2><p class="small muted">앞에서 고른 내용은 자동으로 채워집니다. 아래 네 칸을 채우세요.</p>'
+    + '<div class="tw"><table><tr><th>변경 번호</th><th>유형</th><th>대상</th><th>변경 사유</th><th>영향</th><th>작업 시간대</th><th>백업</th><th>사전 테스트</th><th>롤백</th></tr>'+rows+'</table></div>'
+    + '<div style="margin-top:12px">' + inp('worker','작업자','예: 네트워크팀 김OO') + inp('approver','승인자','예: 정보보안팀장 (긴급 변경은 사후 승인 기록)')
+    + inp('notice','사전 공지 대상', st.scn.env ? st.scn.env.contacts : '') + inp('criteria','롤백 판단 기준','예: 적용 후 30분 안에 서비스 점검 항목 중 하나라도 실패하면 롤백') + '</div>'
+    + (miss.length ? '<div class="warnbox small">비어 있는 항목: '+miss.map(esc).join(', ')+' (비워 두면 이 부분 점수가 깎입니다)</div>' : '<div class="info small">문서 항목이 모두 채워졌습니다.</div>')
+    + '<div class="row" style="margin-top:10px"><b>실행 seed</b><div><input type="number" id="seed" value="'+st.seed+'" style="width:160px"> '
+    + '<label class="small"><input type="checkbox" id="force"'+(st.forceFail ? ' checked' : '')+'> 실패 연습 모드 (첫 작업을 반드시 실패시킴)</label>'
+    + '<div class="why">실패 여부는 seed로 만든 난수와 공지별 실패 확률로 정합니다. 같은 seed면 결과가 같습니다.</div></div></div>'
+    + '</div><div class="bar"><button data-act="back3">← 적용 계획</button><span style="flex:1"></span><button class="primary" data-act="toExec">패치 실행 →</button></div>';
+}
+// 5. 실행
+function stBadge(it, k){
+  const run = ui.st.exec.cur === k && !C.execDone(ui.st);
+  if(it.status === 'ok' && (k < ui.st.exec.cur || C.execDone(ui.st))) return '<span class="st ok">성공</span>';
+  if(it.status === 'rolledback') return '<span class="st rb">롤백 완료</span>';
+  if(it.status === 'unrecoverable') return '<span class="st bad">복원 불가</span>';
+  if(run) return ui.running ? '<span class="st run">실행 중</span>' : it.status === 'failed' && ui.revealed ? '<span class="st bad">실패</span>' : '<span class="st wait">대기</span>';
+  return '<span class="st wait">대기</span>';
+}
+function pExec(){
+  const st = ui.st, ex = st.exec, it = C.curItem(st), done = C.execDone(st);
+  const list = '<div class="tw"><table><tr><th>순서</th><th>변경 번호</th><th>대상</th><th>시간대</th><th>실패 확률</th><th>상태</th></tr>'
+    + ex.items.map((x, k) => { const a = C.adv(st, x.id), idx = st.scn.advisories.indexOf(a);
+      return '<tr><td>'+(k+1)+'</td><td class="mono">'+C.changeNo(st, idx)+'</td><td>'+esc(a.product)+'<br><span class="small muted">'+esc(a.id)+'</span></td><td>'+esc(st.windows[st.plan[a.id].window])+'</td><td>'+Math.round(x.p*100)+'%</td><td>'+stBadge(x, k)+'</td></tr>'; }).join('')
+    + '</table></div>';
+  let panel = '';
+  if(!done && it){
+    const a = C.adv(st, it.id);
+    if(!ui.revealed){
+      panel = '<div class="card"><h3 class="adv">'+(ex.cur+1)+'번째 작업: '+esc(a.product)+' '+esc(a.from)+' → '+esc(a.to)+'</h3><pre class="log">'+esc(ui.log.join('\n'))+'</pre>'
+        + '<div class="bar"><button class="primary" data-act="run"'+(ui.running ? ' disabled' : '')+'>'+(ui.running ? '실행 중…' : '실행')+'</button></div></div>';
+    } else if(it.status === 'failed'){
+      panel = '<div class="card"><h3 class="adv">작업 실패: '+esc(a.product)+'</h3><pre class="log">'+esc(ui.log.join('\n'))+'</pre>'
+        + '<div class="err"><b>증상</b> '+esc(a.failure.symptom)+'</div>';
+      if(it.unrecoverable){
+        panel += '<div class="err">적용 계획에서 <b>백업을 생략</b>해서 되돌릴 이전 버전·설정이 없습니다. 롤백할 수 없어 제조사 기술 지원을 기다려야 합니다 (복구까지 4시간 가정).</div>'
+          + '<div class="bar"><button class="primary" data-act="giveup">제조사 지원 요청 후 다음 작업</button></div>';
+      } else {
+        const pool = C.rollbackPool(st, a).filter(s => ui.seq.indexOf(s.id) < 0);
+        const all = C.rollbackSteps(a), byId = id => all.correct.concat(all.distract).find(x => x.id === id);
+        panel += '<p><b>롤백 순서를 고르세요.</b> 왼쪽 단계를 실행할 순서대로 누르세요 (5단계, 롤백과 관계없는 단계가 2개 섞여 있음).</p><div class="two"><div><div class="small muted">남은 단계</div><div class="pool">'
+          + pool.map(s => '<button data-act="pickStep" data-id="'+s.id+'"'+(ui.seq.length >= 5 ? ' disabled' : '')+'>'+esc(s.t)+'</button>').join('') + '</div></div>'
+          + '<div><div class="small muted">내 롤백 순서</div><ol class="seq">'+ui.seq.map(id => '<li>'+esc(byId(id).t)+'</li>').join('')+'</ol>'
+          + '<div class="bar"><button data-act="undoStep"'+(ui.seq.length ? '' : ' disabled')+'>한 단계 취소</button><button class="primary" data-act="doRollback"'+(ui.seq.length === 5 ? '' : ' disabled')+'>롤백 실행</button></div></div></div>'
+          + (ui.fb ? '<div class="err"><b>롤백 실패 ('+it.attempts.length+'회째)</b> '+(ui.fb.pos+1)+'번째 단계가 틀렸습니다. '
+            + (ui.fb.got ? '「'+esc(ui.fb.got.t)+'」: '+esc(ui.fb.got.w)+'<br>' : '')+'이 자리에는 다른 단계가 와야 합니다. 서비스 영향이 늘어났습니다. 다시 고르세요.</div>' : '');
+      }
+      panel += '</div>';
+    } else {
+      const msg = it.status === 'ok' ? '<div class="info">적용 성공. 서비스 점검 항목 통과.</div>'
+        : it.status === 'rolledback' ? '<div class="info">롤백 완료. 서비스가 이전 버전으로 복원되었습니다 (업데이트는 미적용 상태).</div>'
+        : '<div class="err">복원 불가. 제조사 지원을 요청했습니다.</div>';
+      panel = '<div class="card"><h3 class="adv">'+esc(a.product)+'</h3><pre class="log">'+esc(ui.log.join('\n'))+'</pre>'+msg
+        + '<div class="bar"><button class="primary" data-act="nextItem">'+(ex.cur + 1 < ex.items.length ? '다음 작업 →' : '실행 마무리 →')+'</button></div></div>';
+    }
+  }
+  return '<div class="card"><h2>가상 패치 실행</h2><p class="small muted">점검 시간대 순서로 실행합니다. seed '+st.seed+(st.forceFail ? ' · 실패 연습 모드' : '')+'</p>'+list+'</div>' + panel
+    + (done ? '<div class="bar"><span style="flex:1"></span><button class="primary" data-act="toReport">업데이트 적용 보고서 →</button></div>' : '');
+}
+function runCurrent(){
+  const st = ui.st, it = C.curItem(st), a = C.adv(st, it.id), p = st.plan[a.id];
+  const lines = ['[사전] 변경 번호 '+C.changeNo(st, st.scn.advisories.indexOf(a))+' 승인 확인, 관계자 공지',
+    '[백업] '+C.BACKUP.find(x => x.v === p.backup).label,
+    '[테스트] '+C.TEST.find(x => x.v === p.test).label,
+    '[적용] '+a.product+' '+a.from+' → '+a.to+(a.restart === 'reboot' ? ' (재부팅)' : a.restart === 'service' ? ' (서비스 재시작)' : '')];
+  lines.push.apply(lines, it.fail ? a.failure.log : [a.product.split(' ')[0]+': '+a.to+' 적용 완료', 'monitor: 서비스 점검 항목 통과']);
+  lines.push('[판정] 난수 '+it.r.toFixed(3)+(it.forced ? ' (실패 연습 모드로 실패 처리)' : ' '+(it.fail ? '<' : '≥')+' 실패 확률 '+it.p.toFixed(2))+' → '+(it.fail ? '실패' : '성공'));
+  ui.log = []; ui.running = true; render();
+  let k = 0;
+  (function tick(){
+    ui.log.push(lines[k++]);
+    if(k < lines.length){ render(); setTimeout(tick, 220); }
+    else { ui.running = false; ui.revealed = true; render(); }
+  })();
+}
+// 6. 보고서
+function pReport(){
+  const st = ui.st, g = C.totalScore(st), R = C.report(st);
+  const box = (lab, v, m) => '<div><span class="small muted">'+lab+'</span><b>'+v+' <span class="small muted">/ '+m+'</span></b></div>';
+  return '<div class="card"><h2>결과</h2><div class="score">' + box('총점', g.total, 100) + box('분류', g.cls.pts, 30) + box('적용 계획', g.plan.pts, 40)
+    + box('변경 관리 문서', g.doc.pts, 10) + box('실행·롤백', g.exec.pts, 20) + '</div>'
+    + (g.doc.missing.length ? '<div class="warnbox small">변경 관리 문서 빈 항목: '+g.doc.missing.map(esc).join(', ')+'</div>' : '') + '</div>'
+    + '<div class="card"><h2>업데이트 적용 보고서</h2><p class="small muted">선택과 실행 결과로 5항목을 자동 작성했습니다.</p>'
+    + R.map(r => '<div class="ritem"><h4>'+esc(r.title)+'</h4><pre>'+esc(r.body)+'</pre></div>').join('') + '</div>'
+    + '<div class="bar"><button data-act="md">Markdown 내려받기</button><button data-act="copy">복사</button><span style="flex:1"></span>'
+    + '<button data-act="retry">같은 시나리오 다시</button><button class="primary" data-act="home">처음으로</button></div>';
+}
+function download(name, text, type){
+  const b = new Blob([text], {type: type || 'text/markdown;charset=utf-8'}), u = URL.createObjectURL(b), a = document.createElement('a');
+  a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 1000);
+}
+function loadScenarioObj(obj, name){
+  const errs = C.validateScenario(obj);
+  if(errs.length){ ui.loadErr = [name+':'].concat(errs); render(); return; }
+  obj._file = name; scenarios.push(obj); ui.loadErr = null; startDraft(obj);
+}
+function startDraft(s){ ui.draft = JSON.parse(JSON.stringify(s)); ui.draft.advisories = ui.draft.advisories.map(C.normalize); go(1); }
+function begin(){
+  ui.st = C.newState(ui.draft, ui.st ? ui.st.seed : 20261128);
+  ui.clsShown = ui.planShown = false; ui.seq = []; ui.fb = null; ui.log = []; ui.revealed = false;
+  go(2);
+}
+
+// ── 이벤트 ──
+$app.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if(!b || b.disabled) return;
+  const act = b.dataset.act, st = ui.st;
+  switch(act){
+    case 'pick': startDraft(scenarios[+b.dataset.k]); break;
+    case 'back0': go(0); break;
+    case 'delAdv': ui.draft.advisories.splice(+b.dataset.k, 1); render(); break;
+    case 'addAdv': ui.draft.advisories.push(C.normalize({id:'VA-NEW-'+(ui.draft.advisories.length+1), product:'새 장비', vendor:'가상 제조사', kind:'firmware', from:'1.0', to:'1.1', title:'보안 업데이트', cvss:5.0, restart:'reboot'})); render(); break;
+    case 'exportJson': { const o = JSON.parse(JSON.stringify(ui.draft)); delete o._file; download((o.id||'scenario')+'.json', JSON.stringify(o, null, 2), 'application/json'); break; }
+    case 'toCls': begin(); break;
+    case 'back1': go(1); break;
+    case 'gradeCls': ui.clsShown = true; render(); break;
+    case 'toPlan': go(3); break;
+    case 'back2': go(2); break;
+    case 'gradePlan': ui.planShown = true; render(); break;
+    case 'toDoc': go(4); break;
+    case 'back3': go(3); break;
+    case 'toExec': C.startExec(st); ui.seq = []; ui.fb = null; ui.log = []; ui.revealed = false; go(5); break;
+    case 'run': runCurrent(); break;
+    case 'pickStep': if(ui.seq.length < 5) ui.seq.push(b.dataset.id); render(); break;
+    case 'undoStep': ui.seq.pop(); render(); break;
+    case 'doRollback': { const r = C.submitRollback(st, ui.seq);
+      if(r.ok){ ui.fb = null; ui.log.push('[롤백] '+C.rollbackSteps(C.adv(st, C.curItem(st).id)).correct.map(s => s.t).join(' → '), '[롤백] 서비스 점검 항목 통과 → 복원 완료'); }
+      else { ui.fb = r; }
+      ui.seq = []; render(); break; }
+    case 'giveup': C.giveUp(st); ui.log.push('[조치] 롤백 불가 → 제조사 기술 지원 요청'); render(); break;
+    case 'nextItem': C.nextItem(st); ui.log = []; ui.revealed = false; ui.fb = null; ui.seq = []; render(); break;
+    case 'toReport': go(6); break;
+    case 'md': download('업데이트_적용_보고서_'+st.scn.id+'.md', C.buildMarkdown(st)); break;
+    case 'copy': navigator.clipboard && navigator.clipboard.writeText(C.buildMarkdown(st)).then(() => { b.textContent = '복사됨'; }); break;
+    case 'retry': begin(); break;
+    case 'home': ui.st = null; go(0); break;
+  }
+});
+$app.addEventListener('change', e => {
+  const t = e.target;
+  if(t.id === 'jsonfile' && t.files[0]){
+    const f = t.files[0], rd = new FileReader();
+    rd.onload = () => { try { loadScenarioObj(JSON.parse(rd.result), f.name); } catch(err){ ui.loadErr = [f.name+': JSON 문법 오류 — '+err.message]; render(); } };
+    rd.readAsText(f, 'utf-8'); return;
+  }
+  if(t.dataset.ed != null){
+    const a = ui.draft.advisories[+t.dataset.k], key = t.dataset.ed;
+    if(t.type === 'checkbox') a[key] = t.checked;
+    else if(key === 'cvss') a.cvss = t.value === '' ? null : +t.value;
+    else if(key === 'failRate' || key === 'downtimeMin') a[key] = +t.value;
+    else a[key] = t.value;
+    render(); return;
+  }
+  if(t.name && /^[ui]_/.test(t.name)){
+    const id = t.name.slice(2), c = ui.st.cls[id] = ui.st.cls[id] || {};
+    c[t.name[0]] = +t.value; render(); return;
+  }
+  if(t.dataset.plan){
+    const p = ui.st.plan[t.dataset.id] = ui.st.plan[t.dataset.id] || {};
+    p[t.dataset.plan] = t.dataset.plan === 'window' ? (t.value === '' ? undefined : +t.value) : (t.value || undefined);
+    render(); return;
+  }
+  if(t.id === 'seed'){ ui.st.seed = (+t.value || 0) >>> 0; return; }
+  if(t.id === 'force'){ ui.st.forceFail = t.checked; return; }
+});
+$app.addEventListener('input', e => {
+  const t = e.target;
+  if(t.dataset.doc){ ui.st.doc[t.dataset.doc] = t.value;
+    const miss = C.docMissing(ui.st), box = t.closest('.card').querySelector('.warnbox,.info');
+    if(box){ box.className = miss.length ? 'warnbox small' : 'info small'; box.textContent = miss.length ? '비어 있는 항목: '+miss.join(', ')+' (비워 두면 이 부분 점수가 깎입니다)' : '문서 항목이 모두 채워졌습니다.'; }
+  }
+});
+window.__app = {ui, render, go, C, startDraft, begin, runCurrent, scenarios};
+if(!scenarios.length) ui.loadErr = ['scenarios.js를 찾지 못했습니다. node build-scenarios.js 를 실행하거나 JSON 파일을 불러오세요.'];
+render();
+})();
+</script>
+</body>
+</html>

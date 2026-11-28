@@ -1,0 +1,99 @@
+{
+  "id": "nw-security-ops",
+  "title": "경계 보안 장비 업데이트 3건",
+  "ncs": "네트워크 보안 운영",
+  "job": "NW운영",
+  "summary": "본사 인터넷 경계의 방화벽(이중화), IPS, 원격근무용 VPN 게이트웨이에 제조사 공지 3건이 같은 주에 들어왔다. 업무 시간은 평일 09–18시이며 야간·주말 점검 창을 쓸 수 있다.",
+  "env": {
+    "service": "본사 인터넷 접속·원격근무 VPN",
+    "hours": "평일 09–18시 업무, 야간·주말 점검 가능",
+    "contacts": "정보보안팀, 네트워크팀, 원격근무 사용자"
+  },
+  "advisories": [
+    {
+      "id": "VA-2026-1101",
+      "vendor": "가상 제조사 A",
+      "product": "경계 방화벽 FW-A (HA 2대)",
+      "kind": "firmware",
+      "from": "9.1.3",
+      "to": "9.1.5",
+      "title": "관리 웹 인터페이스 인증 우회 취약점 수정",
+      "detail": "인증 없이 관리 웹 인터페이스에 접근할 수 있는 취약점. 제조사는 실제 공격에 악용된 사례를 확인했다고 공지했다.",
+      "cvss": 9.8,
+      "exploited": true,
+      "exposure": "external",
+      "restart": "reboot",
+      "ha": true,
+      "bypass": false,
+      "testbed": true,
+      "serviceAffecting": true,
+      "downtimeMin": 20,
+      "failRate": 0.3,
+      "failure": {
+        "symptom": "먼저 업데이트한 대기 장비가 HA 동기화에 실패함. 운영 장비가 트래픽을 처리해 서비스는 유지되지만 이중화가 깨진 상태",
+        "log": [
+          "fw-a2: firmware 9.1.5 boot complete",
+          "fw-a2: HA sync ERROR - config version mismatch (9.1.3 schema)",
+          "monitor: HA 상태 단일 운영 (이중화 상실)"
+        ]
+      }
+    },
+    {
+      "id": "VA-2026-1102",
+      "vendor": "가상 제조사 B",
+      "product": "인라인 IPS IPS-B",
+      "kind": "signature",
+      "from": "SIG-2026.47",
+      "to": "SIG-2026.48",
+      "title": "주간 정기 시그니처 업데이트",
+      "detail": "새 웹 공격 패턴 37개 추가, 오탐이 보고된 패턴 2개 수정. 엔진 재시작 없이 적용된다.",
+      "cvss": null,
+      "baseLevel": "보통",
+      "exploited": false,
+      "exposure": "external",
+      "restart": "none",
+      "ha": false,
+      "bypass": true,
+      "testbed": false,
+      "serviceAffecting": true,
+      "downtimeMin": 0,
+      "failRate": 0.15,
+      "failure": {
+        "symptom": "새 패턴 하나가 사내 그룹웨어 업로드 요청을 공격으로 판단해 차단함(오탐)",
+        "log": [
+          "ips-b: signature SIG-2026.48 loaded (1,214 rules)",
+          "ips-b: DROP rule 2026-48-0019 http.post 10.10.20.15 -> 10.10.30.8:443",
+          "helpdesk: 그룹웨어 파일 업로드 실패 문의 5건"
+        ]
+      }
+    },
+    {
+      "id": "VA-2026-1103",
+      "vendor": "가상 제조사 C",
+      "product": "원격근무 VPN 게이트웨이 VPN-C (단일)",
+      "kind": "firmware",
+      "from": "4.2.0",
+      "to": "4.2.2",
+      "title": "SSL VPN 포털 정보 노출 취약점 수정",
+      "detail": "조작한 요청으로 포털 일부 설정 정보를 읽을 수 있는 취약점. 악용 사례는 공지되지 않았다.",
+      "cvss": 6.5,
+      "exploited": false,
+      "exposure": "external",
+      "restart": "reboot",
+      "ha": false,
+      "bypass": false,
+      "testbed": false,
+      "serviceAffecting": true,
+      "downtimeMin": 25,
+      "failRate": 0.25,
+      "failure": {
+        "symptom": "재부팅 후 인증 서버(RADIUS) 연동 설정이 초기화되어 VPN 로그인이 모두 실패함",
+        "log": [
+          "vpn-c: firmware 4.2.2 boot complete",
+          "vpn-c: auth server 'radius-01' not found",
+          "monitor: VPN 로그인 점검 실패"
+        ]
+      }
+    }
+  ]
+}
